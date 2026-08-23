@@ -26,7 +26,12 @@ func ClassifyOutcome(err error) string {
 	if err == nil {
 		return "ok"
 	}
-	if err == ErrRetryable {
+	// WrapRetryable returns a fmt.Errorf("%s: %w", op, ErrRetryable) wrapper,
+	// so a pointer-equality check (err == ErrRetryable) only matches the bare
+	// sentinel and never a wrapped error — every retryable failure from the
+	// outbound/post layer was misclassified as "terminal", blocking re-dispatch.
+	// Walk the wrap chain via errors.Is so wrapped retryable errors resolve to retry.
+	if errors.Is(err, ErrRetryable) {
 		return "retry"
 	}
 	return "terminal"
